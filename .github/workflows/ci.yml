@@ -1,0 +1,34 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [20, 22, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Lint (syntax + secret scan)
+        run: npm run lint
+      - name: Test
+        run: npm test
+      - name: Build
+        run: npm run build
+      - name: Smoke run
+        run: |
+          DATA_FILE=/tmp/hk-smoke.json PORT=4179 node src/cli.js serve & echo $! > /tmp/hk.pid
+          for i in $(seq 1 20); do curl -sf http://127.0.0.1:4179/api/health && break || sleep 0.5; done
+          curl -sf http://127.0.0.1:4179/ | grep -q HearthKeep
+          kill "$(cat /tmp/hk.pid)"
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Docker image
+        run: docker build -t hearthkeep:ci .

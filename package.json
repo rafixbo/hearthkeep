@@ -1,0 +1,32 @@
+{
+  "bin": {
+    "hearthkeep": "src/cli.js"
+  },
+  "description": "Self-hosted home OS: possessions, pantry expiry, warranties, maintenance, lending and shopping in one place.",
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "self-hosted",
+    "home-inventory",
+    "pantry",
+    "warranty",
+    "household",
+    "pwa",
+    "local-first"
+  ],
+  "license": "MIT",
+  "main": "src/server.js",
+  "name": "hearthkeep",
+  "scripts": {
+    "build": "node scripts/build.js",
+    "dev": "node --watch src/cli.js serve",
+    "doctor": "node src/cli.js doctor",
+    "lint": "node scripts/lint.js",
+    "seed": "node src/cli.js seed",
+    "start": "node src/cli.js serve",
+    "test": "node --test tests/*.test.js"
+  },
+  "type": "commonjs",
+  "version": "1.0.0"
+}

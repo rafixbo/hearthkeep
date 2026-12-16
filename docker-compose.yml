@@ -1,0 +1,15 @@
+services:
+  hearthkeep:
+    image: ghcr.io/rafixbo/hearthkeep:latest
+    build: .
+    ports:
+      - "4173:4173"
+    environment:
+      ADMIN_USER: admin
+      # Change this before first run.
+      ADMIN_PASSWORD: hearthkeep
+    volumes:
+      - hearthkeep-data:/data
+    restart: unless-stopped
+volumes:
+  hearthkeep-data:

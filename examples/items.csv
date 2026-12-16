@@ -1,0 +1,4 @@
+name,kind,category,quantity,unit,minQuantity,price,expiryDate,barcode,tags
+Coffee Beans,consumable,Pantry,2,bag,1,12.5,2027-03-01,,breakfast
+AA Batteries,consumable,Household,12,pcs,4,0.6,,,power
+Winter Jacket,possession,Clothing,1,pcs,0,89,,,
