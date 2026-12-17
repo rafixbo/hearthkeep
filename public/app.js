@@ -63,7 +63,7 @@ function computeAnalytics(db) {
 let mode = 'api'; let me = null;
 async function api(path, opts = {}) {
   if (mode === 'demo') return demoApi(path, opts);
-  const res = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...opts, body: opts.body ? JSON.stringify(opts.body) : undefined });
+  const res = await fetch(path.replace(/^\//, ''), { headers: { 'Content-Type': 'application/json' }, ...opts, body: opts.body ? JSON.stringify(opts.body) : undefined });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
   return data;
@@ -141,7 +141,7 @@ function bindItemActions() {
     const item = state.items.find(i => i.id === b.dataset.id);
     try {
       if (b.dataset.act === 'edit') return itemForm(item);
-      if (b.dataset.act === 'label') { if (mode === 'demo') return toast(`Label code: ${item.barcode || item.id} (printable labels need the self-hosted server)`); window.open(`/api/items/${item.id}/label.svg`, '_blank'); return; }
+      if (b.dataset.act === 'label') { if (mode === 'demo') return toast(`Label code: ${item.barcode || item.id} (printable labels need the self-hosted server)`); window.open(`api/items/${item.id}/label.svg`, '_blank'); return; }
       if (b.dataset.act === 'delete' && !confirm(`Delete ${item.name}?`)) return;
       await api(`/api/items/${item.id}${b.dataset.act === 'delete' ? '' : '/' + b.dataset.act}`, { method: b.dataset.act === 'delete' ? 'DELETE' : 'POST', body: { amount: 1 } });
       toast('Done'); load();
@@ -221,7 +221,7 @@ function render() {
     </div>`);
     const download = (name, text, type) => { const aEl = document.createElement('a'); aEl.href = URL.createObjectURL(new Blob([text], { type })); aEl.download = name; aEl.click(); };
     $('#expJson').onclick = async () => download('hearthkeep-backup.json', JSON.stringify(await api('/api/export'), null, 2), 'application/json');
-    $('#expCsv').onclick = async () => { if (mode === 'demo') { const rows = [['name', 'kind', 'category', 'quantity', 'unit', 'price', 'expiryDate'], ...state.items.map(i => [i.name, i.kind, i.category, i.quantity, i.unit, i.price, i.expiryDate])]; return download('hearthkeep-items.csv', rows.map(r => r.join(',')).join('\n'), 'text/csv'); } location.href = '/api/export?format=csv'; };
+    $('#expCsv').onclick = async () => { if (mode === 'demo') { const rows = [['name', 'kind', 'category', 'quantity', 'unit', 'price', 'expiryDate'], ...state.items.map(i => [i.name, i.kind, i.category, i.quantity, i.unit, i.price, i.expiryDate])]; return download('hearthkeep-items.csv', rows.map(r => r.join(',')).join('\n'), 'text/csv'); } location.href = 'api/export?format=csv'; };
     $('#importBtn').onclick = async () => { const text = $('#importText').value.trim(); if (!text) return toast('Paste CSV first'); try { if (mode === 'demo') { const [head, ...lines] = text.split('\n'); const cols = head.split(',').map(s => s.trim()); const db = demoDB(); let n = 0; for (const line of lines) { if (!line.trim()) continue; const vals = line.split(','); const row = Object.fromEntries(cols.map((c, idx) => [c, (vals[idx] || '').trim()])); if (row.name) { db.items.unshift({ id: 'i' + Math.random().toString(36).slice(2, 9), kind: 'possession', category: 'General', locationId: '', quantity: Number(row.quantity || 1), unit: row.unit || 'pcs', minQuantity: 0, price: Number(row.price || 0), tags: [], icon: '📦', expiryDate: row.expiryDate || '', warrantyUntil: '', ...row, quantity: Number(row.quantity || 1), price: Number(row.price || 0) }); n++; } } demoSave(); toast(`Imported ${n} items`); load(); } else { const r = await api('/api/import', { method: 'POST', body: { csv: text } }); toast(`Imported ${r.created} items`); load(); } } catch (e) { toast(e.message); } };
     const au = $('#addUser'); if (au) au.onclick = () => genericForm('Add household member', [['username', 'Username', 'text', ''], ['password', 'Password', 'password', ''], ['role', 'Role (admin/member/viewer)', 'text', 'member']], async v => { await api('/api/users', { method: 'POST', body: v }); toast('User created'); });
     const at = $('#addToken'); if (at) at.onclick = async () => { const r = await api('/api/tokens', { method: 'POST', body: { name: 'Web token' } }); $('#tokenOut').textContent = 'Copy now, shown once: ' + r.token; };
@@ -291,7 +291,7 @@ function loginScreen() {
   document.documentElement.dataset.theme = localStorage.getItem('hk_theme') || '';
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
   try {
-    const res = await fetch('/api/health');
+    const res = await fetch('api/health');
     if (!res.ok) throw new Error('no api');
     mode = 'api';
     try { me = (await api('/api/me')).user; load(); } catch { loginScreen(); }
